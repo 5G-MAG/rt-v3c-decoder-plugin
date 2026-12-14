@@ -781,6 +781,10 @@ void DecoderInterface::stopVideoDecoders()
     {
         m_videoInputList[videoStreamId].clear();
 
+        // wake a decoder thread parked on an empty streaming input, as stopAudioDecoder does:
+        // without it stop() joins a thread that never observes the finish flag
+        m_videoDecoderList[videoStreamId]->getStreamingInput().push(Packet<Descriptor::Data>{});
+
         m_videoDecoderList[videoStreamId]->stop();
 
         m_videoDecoderList[videoStreamId]->exit();
