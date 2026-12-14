@@ -46,6 +46,13 @@ then
 	ANDROID_NDK=$(head -n 1 "user_ndk_path")
 else
 		
+	# nothing is set: the NDK can only be chosen on a terminal
+	if [ ! -t 0 ]
+	then
+		echo "ERROR: ANDROID_NDK is not set, there is no saved ./user_ndk_path and there is no terminal to ask: set ANDROID_NDK to the NDK folder" >&2
+		exit 1
+	fi
+
 	BUILD_PATH="$PWD"
 	ANDROID_SDK="${DEFAULT_SDK}"
 	ANDROID_NDK="${DEFAULT_SDK}/ndk"
@@ -137,7 +144,13 @@ else
 fi
 
 
-ANDROID_TOOLCHAIN_PATH="${ANDROID_NDK}/toolchains/llvm/prebuilt/linux-x86_64"
+# the NDK keeps its toolchain under a folder named after the host
+case "$(uname -s)" in
+	Linux*)  NDK_HOST_TAG=linux-x86_64 ;;
+	Darwin*) NDK_HOST_TAG=darwin-x86_64 ;;
+	*)       NDK_HOST_TAG=windows-x86_64 ;;
+esac
+ANDROID_TOOLCHAIN_PATH="${ANDROID_NDK}/toolchains/llvm/prebuilt/${NDK_HOST_TAG}"
 PROJECT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/..
 
 AVCODEC_VER=7.1
