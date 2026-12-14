@@ -26,16 +26,29 @@ USERNAME=$(whoami)
 USER=${USERNAME##*+}
 
 ### retrieve Android SDK and NDK path
-if [ -f "./user_ndk_path" ]
+# default SDK folder for the host
+case "$(uname -s)" in
+	Linux*)  DEFAULT_SDK="${HOME}/Android/Sdk" ;;
+	Darwin*) DEFAULT_SDK="${HOME}/Library/Android/sdk" ;;
+	*)       DEFAULT_SDK="/c/Users/${USER}/AppData/Local/Android/Sdk" ;;
+esac
+
+if [ -n "${ANDROID_NDK:-}" ] || [ -n "${ANDROID_NDK_ROOT:-}" ]
+then
+	# NDK given by the environment: no prompt, so the script can run unattended
+	ANDROID_NDK="${ANDROID_NDK:-$ANDROID_NDK_ROOT}"
+	ANDROID_SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$(cd "${ANDROID_NDK}/../.." && pwd)}}"
+	echo "Using ANDROID_NDK=${ANDROID_NDK} and ANDROID_SDK=${ANDROID_SDK}"
+elif [ -f "./user_ndk_path" ]
 then 
 	echo "Using saved configuration to retrieve Android SDK and NDK path."
-	ANDROID_SDK="/c/Users/$USER/AppData/Local/Android/Sdk"
+	ANDROID_SDK="${DEFAULT_SDK}"
 	ANDROID_NDK=$(head -n 1 "user_ndk_path")
 else
 		
 	BUILD_PATH="$PWD"
-	ANDROID_SDK="/c/Users/${USER}/AppData/Local/Android/Sdk"
-	ANDROID_NDK="/c/Users/${USER}/AppData/Local/Android/Sdk/ndk"
+	ANDROID_SDK="${DEFAULT_SDK}"
+	ANDROID_NDK="${DEFAULT_SDK}/ndk"
 
 	cd $ANDROID_NDK
 	echo "Looking for Android NDKs in $PWD"
@@ -130,7 +143,7 @@ PROJECT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 AVCODEC_VER=7.1
 AVCODEC_DIR=${PROJECT_DIR}/External/avcodec/${AVCODEC_VER}/Android/${ABI}
 
-ILOJ_LIBS=${PROJECT_DIR}/Libraries/iloj/${MODE}/android/${ABI}
+ILOJ_LIBS=${PROJECT_DIR}/Libraries/iloj/${INSTALL_MODE}/android/${ABI}
 
 FMT_VER=11.0.2
 FMT_DIR=${PROJECT_DIR}/External/fmt/${FMT_VER}
@@ -146,7 +159,7 @@ MHRM_DIR=${PROJECT_DIR}/External/mpeg-haptics-rm/${MHRM_VER}
 
 NINJA_VER=1.11.1
 NINJA_DIR=${PROJECT_DIR}/External/ninja/${NINJA_VER}
-NINJA_EXE="${NINJA_DIR}/ninja.exe"
+if [ -x "${NINJA_DIR}/ninja" ]; then NINJA_EXE="${NINJA_DIR}/ninja"; else NINJA_EXE="${NINJA_DIR}/ninja.exe"; fi
 
 ### check dependencies
 echo -e "\033[0;32mCheck dependencies\033[0m";

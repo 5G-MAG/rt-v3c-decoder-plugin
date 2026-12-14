@@ -10,6 +10,7 @@
 */
 
 
+#include <main/stats.h>
 #include <streaming/network_interface.h>
 #include <iloj/misc/filesystem.h>
 #include <iloj/misc/logger.h>
@@ -502,14 +503,17 @@ void NetworkInterface::updateItemForDash()
         // finalize the header
         auto& header = chunk.getHeader();
 
+        decoderStats().chunks++;
+        decoderStats().bytes += header.getDataSize();
+
         // error handling
         if (header.getErrorStreamer() != 0)
         {
             DASHCcode keyD = static_cast<DASHCcode>(header.getErrorStreamer());
             CURLcode keyC = static_cast<CURLcode>(m_dashSegmentReceiver.getDashNetworkStatus());
 
-            std::string logMsgD = dashCodeMap.at(keyD);
-            std::string logMsgC = curlCodeMap.at(keyC);
+            std::string logMsgD = dashCodeText(keyD);
+            std::string logMsgC = curlCodeText(keyC);
 
             LOG_ERROR("RunTime Streamer Error = ", logMsgD);
             LOG_ERROR("Network status, ", logMsgC);
